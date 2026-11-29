@@ -558,6 +558,30 @@ def test_export_and_report_endpoints_serve_a_real_run(running_server):
     assert body[:2] == b"PK"  # zip magic
 
 
+def test_export_endpoint_keeps_run_metadata_out_of_headers(running_server):
+    port, results = running_server
+    run_dir = results / "exp_x" / "20260101-000000-widget"
+    run_dir.mkdir(parents=True)
+    experiment = 'exp"x\r\nX-Injected: 1'
+    (run_dir / "meta.json").write_text(json.dumps({"experiment": experiment, "fake": False}))
+    (run_dir / "outcomes.jsonl").write_text("")
+
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+    conn.request(
+        "GET",
+        "/api/runs/export?dir=exp_x/20260101-000000-widget",
+        headers={"Host": f"127.0.0.1:{port}"},
+    )
+    resp = conn.getresponse()
+    resp.read()
+    conn.close()
+
+    assert resp.status == 200
+    assert resp.getheader("X-Injected") is None
+    disposition = resp.getheader("Content-Disposition") or ""
+    assert re.fullmatch(r'attachment; filename="[A-Za-z0-9._-]+\.zip"', disposition)
+
+
 def test_backup_run_endpoint_refuses_path_traversal(running_server):
     port, _results = running_server
     status, body = _request(
