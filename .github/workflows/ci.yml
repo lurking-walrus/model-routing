@@ -6,6 +6,10 @@ on:
     branches:
       - main
 
+# The reusable workflow only reads the repository.
+permissions:
+  contents: read
+
 # Cancel an in-progress run when a newer commit is pushed to the same ref, so we
 # never burn minutes finishing a run that's already superseded.
 concurrency:
