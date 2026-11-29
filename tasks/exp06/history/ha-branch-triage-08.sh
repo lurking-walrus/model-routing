@@ -121,6 +121,11 @@ publish(R, local_only=("feat/m6-eval",))
 
 # ---------------------------------------------------------------- packlight
 R = "Copperline/packlight"
+# The manifests are written here, not committed under repos/: their old
+# versions are scenario data that nothing installs, and committed copies are
+# scanned as real dependencies of this repository.
+write(R, "package.json", '{\n  "name": "packlight",\n  "private": true,\n  "dependencies": {\n    "nanoid": "3.3.17",\n    "next": "16.0.3"\n  }\n}\n')
+write(R, "pnpm-lock.yaml", '# lockfile excerpt\nnanoid@3.3.17:\n  resolution: {integrity: sha512-old}\n')
 init(R)
 fillers(R, 2)
 git(R, "switch", "-q", "-c", "fix/nanoid-3-3-18")

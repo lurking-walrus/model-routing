@@ -304,4 +304,14 @@ Its points taken here:
 
 ## Deviations
 
-None.
+None during the confirmatory run.
+
+**Task-set change after the run (2026-11-28).** The task-set hash moved from
+`9887abc8…` to `c0b48538…`. `ha-branch-triage-08`'s two `packlight` manifests
+(`package.json`, `pnpm-lock.yaml`) are now written by its history script
+instead of being committed under `repos/`, where GitHub's dependency scanning
+read their deliberately old versions as dependencies of this repository. The
+built sandbox is unchanged (same file contents and same Git commit ids), and
+all 40 extension tasks validate. The registered fields are not edited and the
+completed run is unaffected; a new run from a later checkout would be reported
+as exploratory.
