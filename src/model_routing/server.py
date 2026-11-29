@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import secrets
 import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -24,6 +25,7 @@ from model_routing.backup import (
 )
 from model_routing.dashboard import build_payload, render_html
 from model_routing.dispatch.web import DispatchLab
+from model_routing.paths import resolve_under
 from model_routing.platform import Lab
 
 
@@ -44,25 +46,22 @@ def serve(
     def safe_run_dir(dir_param: str) -> Path:
         if not dir_param:
             raise ValueError("Missing dir")
-        base = results.resolve()
-        candidate = (results / dir_param).resolve()
-        if candidate != base and base not in candidate.parents:
-            raise ValueError("Path must stay under results/")
+        try:
+            candidate = Path(resolve_under(results, dir_param))
+        except ValueError as exc:
+            raise ValueError("Path must stay under results/") from exc
         if not candidate.is_dir():
             raise ValueError("No such run directory")
         return candidate
 
     def safe_backup_dir(raw: str, create: bool = True) -> Path:
-        candidate = Path(raw).expanduser()
-        if not candidate.is_absolute():
+        expanded = os.path.expanduser(raw)
+        if not os.path.isabs(expanded):
             raise ValueError("Backup directory must be an absolute path")
-        home = Path.home().resolve()
         try:
-            resolved = candidate.resolve()
-        except OSError as exc:
-            raise ValueError("Invalid path") from exc
-        if home != resolved and home not in resolved.parents:
-            raise ValueError("Backup directory must be under your home directory")
+            candidate = Path(resolve_under(Path.home(), expanded))
+        except (OSError, ValueError) as exc:
+            raise ValueError("Backup directory must be under your home directory") from exc
         if not candidate.exists():
             if not create:
                 raise ValueError("No such backup directory")

@@ -25,6 +25,7 @@ from typing import Any
 
 from model_routing.dispatch import api
 from model_routing.dispatch.types import Progress
+from model_routing.paths import resolve_under
 
 
 def _write_json_atomic(path: Path, record: dict[str, Any]) -> None:
@@ -217,11 +218,10 @@ class DispatchLab:
     def _safe_run_dir(self, dir_param: str) -> Path:
         if not dir_param:
             raise ValueError("Missing dir")
-        base = self.results.resolve()
-        candidate = (self.results / dir_param).resolve()
-        if candidate != base and base not in candidate.parents:
-            raise ValueError("Path must stay under results/")
-        return candidate
+        try:
+            return Path(resolve_under(self.results, dir_param))
+        except ValueError as exc:
+            raise ValueError("Path must stay under results/") from exc
 
     # -- config resolution ----------------------------------------------
 
