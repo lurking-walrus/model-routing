@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
 import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -84,6 +85,10 @@ def serve(
         def reply_file(self, status: int, data: bytes, content: str, filename: str) -> None:
             self.send_response(status)
             self.send_header("Content-Type", content)
+            # The name comes from run metadata on disk and send_header does not
+            # reject line breaks, so keep only characters that are safe quoted.
+            filename = filename.replace("\r", "").replace("\n", "")
+            filename = re.sub(r"[^A-Za-z0-9._-]", "_", filename)
             self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
