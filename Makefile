@@ -3,7 +3,7 @@
 PY := uv run
 
 .PHONY: help setup test lint fmt fmt-check typecheck check clean smoke estimate run report dashboard lab \
-	dispatch-estimate dispatch-run dispatch-sim dispatch-report dispatch-paper dispatch-calibration dispatch-preregister harvest-chips app \
+	status dispatch-estimate dispatch-run dispatch-sim dispatch-report dispatch-paper dispatch-calibration dispatch-preregister harvest-chips app \
 	export backup restore backup-status backup-config
 
 help: ## Show this help
@@ -56,6 +56,9 @@ clean: ## Remove caches
 
 lab: ## Serve the local experiment platform at http://127.0.0.1:8765
 	$(PY) model-routing serve
+
+status: ## Progress, ETA, spend and health of a run, read-only (RUN=results/<exp>/<stamp> optional: default newest active run in any worktree; WATCH=1 refreshes)
+	$(PY) model-routing status $(RUN) $(if $(WATCH),--watch)
 
 dispatch-estimate: ## Dry-run list-price estimate for a dispatch experiment (EXP=experiments/exp05-dispatch/exp05_dispatch.toml)
 	$(PY) model-routing dispatch-estimate $(or $(EXP),experiments/exp05-dispatch/exp05_dispatch.toml) \

@@ -50,6 +50,7 @@ from model_routing.dispatch.types import (
     SessionRecord,
 )
 from model_routing.pricing import PriceTable
+from model_routing.status import write_heartbeat
 from model_routing.types import Candidate, Usage
 
 
@@ -1199,7 +1200,26 @@ def run_dispatch(
     run_state = "running"
     stop_message = ""
 
+    policy_names = [str(p["name"]) for p in selected_policies]
+
+    def heartbeat(current: str, message: str = "") -> None:
+        # Read-only observers (``model-routing status``) use this for liveness
+        # and the planned total; everything else they derive from the JSONL.
+        write_heartbeat(
+            out_dir,
+            harness="dispatch",
+            state=run_state,
+            total=total_cells,
+            done=done_cells,
+            spent_usd=state["spent_usd"],
+            budget_usd=budget["usd"],
+            policies=policy_names,
+            current=current,
+            message=message,
+        )
+
     def emit_progress(current: str, message: str = "") -> None:
+        heartbeat(current, message)
         if progress is None:
             return
         progress(
@@ -1416,6 +1436,7 @@ def run_dispatch(
         {c.provider for c in cfg.candidates.values() if c.provider in ("claude_cli", "codex_cli")}
     )
     start_versions = {} if fake else {p: _tool_version(p) for p in cli_providers}
+    heartbeat("", "resumed" if resume else "started")
     try:
         plan = _build_plan(cfg.order, selected_policies, loaded_tasks, run_trials, cfg.seed)
         for policy_spec, task, trial in plan:
@@ -1560,6 +1581,7 @@ def run_dispatch(
             outcomes.append(outcome)
             outcomes_fh.write(json.dumps(outcome.to_dict(), default=str) + "\n")
             outcomes_fh.flush()
+            heartbeat(f"{task.id} · {policy_spec['name']} · trial {trial}", "finished")
             if verbose:
                 mark = "PASS" if outcome.passed else "FAIL"
                 print(

@@ -32,6 +32,7 @@ and `--budget-usd`:
 ```bash
 make dispatch-estimate EXP=experiments/exp05-dispatch/exp05_dispatch.toml   # no spend
 make dispatch-sim EXP=experiments/exp05-dispatch/exp05_pilot.toml           # full run, fake provider, no spend
+make status WATCH=1                                                         # live progress/ETA/spend of the newest active run (any worktree)
 make dispatch-run EXP=experiments/exp05-dispatch/exp05_dispatch.toml BUDGET=5.00
 make dispatch-report RUN=results/exp05_dispatch/<stamp>
 make dispatch-calibration RUNS="results/exp05_calibrate/<stamp>" WRITE=1   # measured difficulty labels

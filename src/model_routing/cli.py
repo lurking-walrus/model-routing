@@ -9,6 +9,7 @@ model-routing dispatch-run      experiments/exp05-dispatch/exp05_dispatch.toml -
 model-routing dispatch-report   results/<experiment>/<run>
 model-routing dispatch-paper    results/<experiment>/<run> [more runs] [--out draft.md]
 model-routing harvest-chips
+model-routing status [results/<experiment>/<run>] [--watch] [--json]
 """
 
 from __future__ import annotations
@@ -231,6 +232,18 @@ def cmd_dispatch_budget(args: argparse.Namespace) -> int:
         "before its next cell, or on --resume"
     )
     return 0
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    from model_routing.status import main as status_main
+
+    return status_main(
+        args.run_dir,
+        watch=args.watch,
+        interval=args.interval,
+        as_json=args.json,
+        window=args.window,
+    )
 
 
 def cmd_dispatch_report(args: argparse.Namespace) -> int:
@@ -582,6 +595,21 @@ def main(argv: list[str] | None = None) -> int:
     bc.add_argument("--dir", help="set the backup directory (absolute path)")
     bc.add_argument("--auto", choices=["on", "off"], help="enable/disable automatic backup")
     bc.set_defaults(fn=cmd_backup_config)
+
+    st = sub.add_parser(
+        "status",
+        help="progress, ETA, spend and health of a run (read-only); no path = newest active run",
+    )
+    st.add_argument("run_dir", nargs="?", help="results/<experiment>/<run>; default: auto-find")
+    st.add_argument("--watch", action="store_true", help="refresh in place until the run ends")
+    st.add_argument("--interval", type=float, default=5.0, help="--watch refresh seconds")
+    st.add_argument(
+        "--json",
+        action="store_true",
+        help="print the status as JSON (with --watch: NDJSON, one object per line per refresh)",
+    )
+    st.add_argument("--window", type=int, default=10, help="trailing cells per policy for the ETA")
+    st.set_defaults(fn=cmd_status)
 
     args = p.parse_args(argv)
     return int(args.fn(args))
