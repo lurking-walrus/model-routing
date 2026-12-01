@@ -33,6 +33,7 @@ from model_routing.single_turn.config import ExperimentConfig
 from model_routing.single_turn.graders import grade as grade_spec
 from model_routing.single_turn.routers import make_router
 from model_routing.single_turn.tasks import ContextStore, load_tasks
+from model_routing.status import write_heartbeat
 from model_routing.types import CallRecord, Outcome, Role, Task
 
 
@@ -255,6 +256,22 @@ class Runner:
             f"experiment {self.cfg.name}: {len(self.routers)} routers x {len(self.tasks)} tasks "
             f"x {trials} trials = {len(plan)} task-runs (order={self.cfg.order}) -> {self.out_dir}"
         )
+        names = [r.name for r in self.routers]
+        hb = {"state": "running", "done": 0, "current": "", "message": "started"}
+
+        def heartbeat(**changes: Any) -> None:
+            hb.update(changes)
+            write_heartbeat(
+                self.out_dir,
+                harness="single_turn",
+                total=len(plan),
+                spent_usd=self.spent_usd,
+                budget_usd=self.budget_usd,
+                policies=names,
+                **hb,
+            )
+
+        heartbeat()
         try:
             prev_router = None
             for router, task, trial in plan:
@@ -267,11 +284,19 @@ class Runner:
                     print(f"  cooldown {self.cooldown_s:.0f}s before {router.name}")
                     time.sleep(self.cooldown_s)
                 prev_router = router
+                heartbeat(current=f"{task.id} · {router.name} · trial {trial}", message="starting")
                 self.run_one(router, task, trial)
+                heartbeat(done=len(self.outcomes), message="finished")
+            heartbeat(state="done", current="", message="")
         except BudgetExceeded as e:
             print(f"STOPPED: {e}")
+            heartbeat(state="over_budget", message=str(e))
         except KeyboardInterrupt:
             print("STOPPED: interrupted")
+            heartbeat(state="cancelled", message="interrupted")
+        except Exception as e:
+            heartbeat(state="failed", message=f"{type(e).__name__}: {e}")
+            raise
         finally:
             self._calls_fh.close()
             self._outcomes_fh.close()
