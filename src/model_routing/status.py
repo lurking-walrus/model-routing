@@ -706,9 +706,12 @@ def main(
     try:
         while True:
             st = load_status(target, window=window)
-            text = (
-                json.dumps(st.to_dict(), indent=2, default=str) if as_json else render(st, others)
-            )
+            if as_json:
+                # --watch --json is NDJSON: one compact object per refresh, so the stream
+                # stays machine-readable. A single --json read keeps the indented document.
+                text = json.dumps(st.to_dict(), indent=None if watch else 2, default=str)
+            else:
+                text = render(st, others)
             if watch and not as_json:
                 out.write("\x1b[H\x1b[2J" + text + "\n")
                 out.flush()

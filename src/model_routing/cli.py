@@ -603,7 +603,11 @@ def main(argv: list[str] | None = None) -> int:
     st.add_argument("run_dir", nargs="?", help="results/<experiment>/<run>; default: auto-find")
     st.add_argument("--watch", action="store_true", help="refresh in place until the run ends")
     st.add_argument("--interval", type=float, default=5.0, help="--watch refresh seconds")
-    st.add_argument("--json", action="store_true", help="print the status as JSON")
+    st.add_argument(
+        "--json",
+        action="store_true",
+        help="print the status as JSON (with --watch: NDJSON, one object per line per refresh)",
+    )
     st.add_argument("--window", type=int, default=10, help="trailing cells per policy for the ETA")
     st.set_defaults(fn=cmd_status)
 

@@ -310,6 +310,25 @@ def test_watch_stops_when_the_run_is_over(tmp_path: Path):
     assert buf.getvalue().startswith("\x1b[H\x1b[2J")
 
 
+def test_watch_json_is_ndjson(tmp_path: Path, monkeypatch):
+    out = _run_budget(tmp_path, [make_task("t0")], 100.0)
+    real = st.load_status
+    states = iter(["running", "running", "done"])
+
+    def fake_load(target: Path, *, window: int):
+        status = real(target, window=window)
+        status.state = next(states)
+        return status
+
+    monkeypatch.setattr(st, "load_status", fake_load)
+    buf = io.StringIO()
+    assert st.main(str(out), watch=True, as_json=True, interval=0, out=buf) == 0
+    lines = buf.getvalue().splitlines()
+    assert len(lines) == 3
+    assert [json.loads(line)["state"] for line in lines] == ["running", "running", "done"]
+    assert "\x1b[" not in buf.getvalue()
+
+
 def test_cli_status_subcommand(tmp_path: Path, capsys):
     from model_routing.cli import main as cli_main
 
