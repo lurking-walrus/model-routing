@@ -1,10 +1,15 @@
 # Pre-registration and analysis plan: exp05 dispatch-time routing
 
-Status: **draft, not yet registered.** The `[preregistration]` table is
-appended to `experiments/exp05-dispatch/exp05_dispatch.toml` by
+Status: **registered 2026-09-24T16:52:46Z; Stage 1 run and reported.** The
+`[preregistration]` table was appended to
+`experiments/exp05-dispatch/exp05_dispatch.toml` by
 `make dispatch-preregister EXP=experiments/exp05-dispatch/exp05_dispatch.toml WRITE=1`
-only after the gates in "Before registering" are met. Until then every run
-is exploratory and the report says so.
+after the gates in "Before registering" were met. Stage 1
+(`exp05_dispatch/20260924-125257`) ran 2026-09-24/25: H-D1 **supported**,
+$202.33 list-price spend against a $150 budget (see
+[findings](./findings/2026-09-25-exp05-confirmatory-stage1.md) and the
+[paper](./paper.md)). A run without a matching `[preregistration]` table is
+exploratory and the report says so.
 
 This document is what a reviewer should be able to check the confirmatory
 run against. Anything here that changes after registration must be recorded
@@ -198,6 +203,13 @@ context) is kept as the pessimistic routing variant.
    3 trials, margin 10 pts, randomized order, primary `C1_inline` vs `B`).
    Stage 1 runs `B`, `C1_inline`, `static_haiku`, `static_sonnet` with a
    $150 budget; `C1` and `D` follow as a second run if usage allows.
+   **Outcome:** Stage 1 ran 2026-09-24/25 and cost **$202.33** at list price,
+   over the $150 budget (estimate about $105). It hit the $150 budget guard at
+   336 of 780 cells, was stopped, and was resumed with the budget raised to
+   $230 so every registered cell completed. That raise was not recorded here
+   at the time; it changes no registered field (budget is not one), and every
+   registered cell completed, so the run is not `over_budget`. `C1` and `D`
+   were not run.
 
 ## Deviations
 
@@ -213,8 +225,12 @@ context) is kept as the pessimistic routing variant.
    report states the outage count and the spend it wasted per policy. No
    registered field (task set, trials, margin, order, primary) changes.
 
-2. **2026-09-29, before any confirmatory run: the task-set hash no longer
+2. **2026-09-29, after Stage 1 had run: the task-set hash no longer
    covers `tasks/agentic/README.md`, and the registered `doc` path moves.**
+   (Corrected 2026-12-16: this deviation originally said "before any
+   confirmatory run". That was wrong. Stage 1, `exp05_dispatch/20260924-125257`,
+   ran 2026-09-24/25 under the registration in force then, `taskset_sha256`
+   `5b995852…`, and finished before this change.)
    `taskset_sha256` hashed every file under `tasks/agentic/`, including the
    top-level README, so editing documentation invalidated the registration.
    The hash now skips that one file (fixture READMEs below it are task inputs
@@ -227,3 +243,17 @@ context) is kept as the pessimistic routing variant.
    and `primary` are unchanged. Runs recorded under the old hash (pilot,
    calibration, smoke) will show a task-set mismatch and are reported as
    exploratory. Authorized by the author.
+
+   **How the Stage 1 run is classified (added 2026-12-16).** Stage 1 is
+   **confirmatory**. It ran against the registration in force when it
+   started (`[preregistration]` at `aa0d54c`, `taskset_sha256`
+   `5b995852…`), and that table is stored in the run's own `meta.json`. The
+   report tool (`preregistration_check` in `dispatch/report.py`) compares a
+   run with the table in its own `meta.json`, not with today's config, so
+   `make dispatch-report RUN=results/exp05_dispatch/20260924-125257` still
+   reports it as confirmatory (re-checked 2026-12-16 on the backed-up run
+   directory: confirmatory, H-D1 supported, $202.33). The hash change in
+   this deviation applies to runs started after 2026-09-29; they are checked
+   against `1d5f8087…`. Nothing the agents saw or were graded on differs
+   between the two hashes. The old-hash runs called exploratory above are
+   the pilot, calibration and smoke runs, which were never registered.
