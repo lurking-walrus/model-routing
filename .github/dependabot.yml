@@ -44,3 +44,17 @@ updates:
       actions:
         patterns:
           - "*"
+
+  # Hook revisions in .pre-commit-config.yaml (ruff-pre-commit in particular),
+  # grouped into one PR.
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    labels:
+      - "dependencies"
+    groups:
+      pre-commit-hooks:
+        patterns:
+          - "*"
